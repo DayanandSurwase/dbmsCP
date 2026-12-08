@@ -124,7 +124,7 @@ Stores individual account holders and their current balance.
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `account_id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` |
-| `account_name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE`, `CHECK (TRIM(account_name) != '')` |
+| `account_name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE` |
 | `balance` | `DECIMAL(12,2)` | `NOT NULL`, `DEFAULT 0.00`, `CHECK (balance >= 0)` |
 | `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` |
 
@@ -154,7 +154,7 @@ Extensible table for named, typed conditions attached to a contract.
 |--------|------|-------------|
 | `condition_id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` |
 | `contract_id` | `INT` | `NOT NULL`, `FK → contracts(contract_id) ON DELETE CASCADE` |
-| `condition_type` | `VARCHAR(50)` | `NOT NULL` (e.g. `MIN_SENDER_BALANCE`, `MAX_TRANSFER_AMOUNT`) |
+| `condition_type` | `VARCHAR(50)` | `NOT NULL` |
 | `condition_value` | `DECIMAL(12,2)` | nullable |
 | `description` | `VARCHAR(255)` | nullable |
 
