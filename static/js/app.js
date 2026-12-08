@@ -162,6 +162,7 @@ function navigateTo(page) {
   if (page === 'contracts') loadContracts();
   if (page === 'transfer')  loadTransferPage();
   if (page === 'history')   loadHistory();
+  if (page === 'notifications') loadNotifications();
 }
 
 /* -----------------------------------------------------------------------
@@ -538,6 +539,9 @@ async function handleTransfer(e) {
       api('/api/dashboard').catch(() => {});
     }
 
+    // Refresh notifications count after transfer
+    updateUnreadCount();
+
   } catch (err) {
     resultEl.className = 'transfer-result rejected';
     resultEl.innerHTML = `
@@ -647,7 +651,122 @@ function escHtml(str) {
    Init
    ----------------------------------------------------------------------- */
 
+/* -----------------------------------------------------------------------
+   Notifications
+   ----------------------------------------------------------------------- */
+
+async function updateUnreadCount() {
+  try {
+    const res = await api('/api/notifications/unread-count');
+    const badge = document.getElementById('nav-unread-badge');
+    if (!badge) return;
+    const count = res.unread_count || 0;
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : count;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  } catch (err) {
+    console.warn('Could not update unread count:', err);
+  }
+}
+
+async function loadNotifications() {
+  showLoading('notifications-list');
+  try {
+    const filterEl = document.getElementById('filter-notif-status');
+    const isReadFilter = filterEl ? filterEl.value : '';
+    let url = '/api/notifications?limit=100';
+    if (isReadFilter !== '') {
+      url += `&is_read=${isReadFilter}`;
+    }
+
+    const notifs = await api(url);
+    const container = document.getElementById('notifications-list');
+    if (!notifs || notifs.length === 0) {
+      container.innerHTML = '<p class="table-empty">No notifications found.</p>';
+      updateUnreadCount();
+      return;
+    }
+
+    const html = notifs.map(n => {
+      let icon = '🔔';
+      let iconClass = 'alert';
+      let cardClass = '';
+
+      if (n.notification_type === 'TRANSACTION_SUCCESS') {
+        icon = '✓';
+        iconClass = 'success';
+        cardClass = 'notif-success';
+      } else if (n.notification_type === 'TRANSACTION_REJECTED') {
+        icon = '✕';
+        iconClass = 'rejected';
+        cardClass = 'notif-rejected';
+      } else {
+        icon = 'ℹ';
+        iconClass = 'alert';
+        cardClass = 'notif-alert';
+      }
+
+      if (!n.is_read) {
+        cardClass += ' unread';
+      }
+
+      const readBtn = !n.is_read
+        ? `<button class="btn-read-toggle" onclick="markNotificationAsRead(${n.notification_id})">Mark Read</button>`
+        : '<span class="text-muted" style="font-size:0.75rem;">Read</span>';
+
+      return `
+        <div class="notification-card ${cardClass}" id="notif-${n.notification_id}">
+          <div class="notif-icon ${iconClass}">${icon}</div>
+          <div class="notif-content">
+            <div class="notif-header">
+              <div class="notif-title-group">
+                <span class="notif-title">${escHtml(n.title)}</span>
+                ${!n.is_read ? '<span class="notif-unread-dot" title="Unread"></span>' : ''}
+              </div>
+              <span class="notif-time">${formatDate(n.created_at)}</span>
+            </div>
+            <div class="notif-message">${escHtml(n.message)}</div>
+          </div>
+          <div class="notif-actions">
+            ${readBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `<div class="notifications-container">${html}</div>`;
+    updateUnreadCount();
+  } catch (err) {
+    const container = document.getElementById('notifications-list');
+    if (container) {
+      container.innerHTML = `<p class="table-empty text-danger">Failed to load notifications: ${escHtml(err.message)}</p>`;
+    }
+  }
+}
+
+async function markNotificationAsRead(id) {
+  try {
+    await api(`/api/notifications/${id}/read`, { method: 'PATCH' });
+    loadNotifications();
+  } catch (err) {
+    alert('Failed to mark notification as read: ' + err.message);
+  }
+}
+
+async function markAllNotificationsAsRead() {
+  try {
+    await api('/api/notifications/read-all', { method: 'PATCH' });
+    loadNotifications();
+  } catch (err) {
+    alert('Failed to mark all as read: ' + err.message);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadDashboard();
   loadAccountsDropdowns(); // pre-load for history filter
+  updateUnreadCount();
 });

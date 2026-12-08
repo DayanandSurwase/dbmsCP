@@ -8,6 +8,7 @@ from routes.dashboard import dashboard_bp
 from routes.accounts import accounts_bp
 from routes.contracts import contracts_bp
 from routes.transactions import transactions_bp
+from routes.notifications import notifications_bp
 
 app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret')
@@ -17,6 +18,7 @@ app.register_blueprint(dashboard_bp)
 app.register_blueprint(accounts_bp)
 app.register_blueprint(contracts_bp)
 app.register_blueprint(transactions_bp)
+app.register_blueprint(notifications_bp)
 
 @app.route('/')
 def index():

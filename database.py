@@ -1,4 +1,5 @@
 import mysql.connector
+from flask import has_app_context, current_app
 from config import DB_HOST, DB_USER, DB_PASSWORD, DB_NAME
 
 
@@ -6,7 +7,11 @@ def get_connection(database=None):
     """
     Return a new MySQL connection.
     autocommit=False so callers can manage transactions explicitly.
+    Supports app.config['DATABASE'] override during testing.
     """
+    if database is None and has_app_context():
+        database = current_app.config.get('DATABASE', DB_NAME)
+
     return mysql.connector.connect(
         host=DB_HOST,
         user=DB_USER,
